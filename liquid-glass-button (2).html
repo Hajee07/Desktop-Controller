@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass Button</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  min-height: 100svh;
+  font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #101222;
+}
+.theme {
+  --ink: #17213a;
+  --rim: #ffffffa6;
+  --shine: #ffffffb3;
+  --shadow: #29448445;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 30px;
+  min-height: 50svh;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(123deg, transparent 0 17px, #ffffff35 18px 19px, transparent 20px 34px),
+    radial-gradient(ellipse at 33% 60%, #48b8ed, transparent 44%),
+    radial-gradient(ellipse at 67% 37%, #ad70ed, transparent 49%), #eaf3ff;
+}
+.dark {
+  color-scheme: dark;
+  --ink: #f7f8ff;
+  --rim: #c8d8ff55;
+  --shine: #d3ddff55;
+  --shadow: #02051294;
+  background:
+    repeating-linear-gradient(123deg, transparent 0 17px, #b9d1ff38 18px 19px, transparent 20px 34px),
+    radial-gradient(ellipse at 33% 60%, #126baa, transparent 44%),
+    radial-gradient(ellipse at 67% 37%, #692997, transparent 49%), #101222;
+}
+h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.theme { position: relative; overflow: hidden; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+h2 { position: relative; }
+.glass-button {
+  --light-x: 30%;
+  position: relative;
+  isolation: isolate;
+  width: 184px;
+  height: 64px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 11px 22px -7px var(--shadow), 0 2px 6px var(--shadow);
+  transition: transform 180ms ease, filter 180ms ease;
+}
+.lens, .glass-button::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+.glass-button::before {
+  content: "";
+  background:
+    radial-gradient(ellipse at var(--light-x) 0%, var(--shine), transparent 51%),
+    linear-gradient(155deg, #ffffff30, transparent 38%, transparent 65%, #e8ecff30);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 2px 2px #ffffff95,
+              inset 0 -3px 4px #28274a42, inset 0 -1px 2px #ffffff86;
+}
+.glass-button:hover { filter: brightness(1.09); }
+.glass-button:active { transform: scale(.95); }
+.glass-button:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+.arrow { margin-inline-start: 10px; }
+@media (max-width: 590px) { body { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .glass-button { transition: none; } }
+</style>
+<section class="theme" aria-labelledby="light-label">
+  <h2 id="light-label">Light mode</h2>
+  <button class="glass-button" type="button">Continue <span class="arrow" aria-hidden="true">→</span></button>
+</section>
+<section class="theme dark" aria-labelledby="dark-label">
+  <h2 id="dark-label">Dark mode</h2>
+  <button class="glass-button" type="button">Continue <span class="arrow" aria-hidden="true">→</span></button>
+</section>
+<script>
+const pixelRatio = Math.min(devicePixelRatio, 2);
+
+for (const panel of document.querySelectorAll('.theme')) {
+  const button = panel.querySelector('button');
+  const scene = document.createElement('canvas');
+  const lens = document.createElement('canvas');
+  scene.className = 'scene';
+  lens.className = 'lens';
+  scene.setAttribute('aria-hidden', 'true');
+  lens.setAttribute('aria-hidden', 'true');
+  panel.prepend(scene);
+  button.prepend(lens);
+  const sceneContext = scene.getContext('2d', { willReadFrequently: true });
+  const lensContext = lens.getContext('2d');
+  const dark = panel.classList.contains('dark');
+
+  function render() {
+    const width = panel.clientWidth;
+    const height = panel.clientHeight;
+    scene.width = Math.round(width * pixelRatio);
+    scene.height = Math.round(height * pixelRatio);
+    sceneContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const background = sceneContext.createLinearGradient(0, 0, width, height);
+    background.addColorStop(0, dark ? '#101825' : '#e5f3ff');
+    background.addColorStop(.52, dark ? '#182e50' : '#accfff');
+    background.addColorStop(1, dark ? '#452a53' : '#f5d6ec');
+    sceneContext.fillStyle = background;
+    sceneContext.fillRect(0, 0, width, height);
+    const centerX = width / 2;
+    const centerY = button.offsetTop + button.offsetHeight / 2;
+
+    // Fine, continuous curves make the magnification and edge bending visible.
+    for (let stripe = -8; stripe <= 8; stripe++) {
+      const y = centerY + stripe * 12;
+      sceneContext.beginPath();
+      sceneContext.moveTo(0, y + 100);
+      sceneContext.bezierCurveTo(centerX - 100, y + 25, centerX - 20, y - 70, width, y + 25);
+      sceneContext.strokeStyle = stripe % 4 === 0
+        ? (dark ? '#83dfef77' : '#514fb96e')
+        : (dark ? '#9eb6ff44' : '#ffffff92');
+      sceneContext.lineWidth = stripe % 4 === 0 ? 2 : 1;
+      sceneContext.stroke();
+    }
+
+    lens.width = Math.round(button.offsetWidth * pixelRatio);
+    lens.height = Math.round(button.offsetHeight * pixelRatio);
+    const padding = Math.ceil(24 * pixelRatio);
+    const left = Math.round(button.offsetLeft * pixelRatio) - padding;
+    const top = Math.round(button.offsetTop * pixelRatio) - padding;
+    const source = sceneContext.getImageData(left, top, lens.width + 2 * padding, lens.height + 2 * padding);
+    const output = lensContext.createImageData(lens.width, lens.height);
+    const radius = lens.height / 2;
+    const bevel = 15 * pixelRatio;
+
+    for (let y = 0; y < lens.height; y++) {
+      for (let x = 0; x < lens.width; x++) {
+        const dx = x - Math.max(radius, Math.min(x, lens.width - radius));
+        const dy = y - radius;
+        const distance = Math.hypot(dx, dy);
+        const depth = Math.max(0, radius - distance);
+        const edge = Math.max(0, 1 - depth / bevel);
+        const bend = 14 * pixelRatio * edge ** 1.65;
+        const sampleX = padding + x - (x - lens.width / 2) * .075 - bend * dx / (distance || 1);
+        const sampleY = padding + y - dy * .075 - bend * dy / (distance || 1);
+        const target = (y * lens.width + x) * 4;
+
+        for (let channel = 0; channel < 3; channel++) {
+          const dispersion = (channel - 1) * edge * pixelRatio;
+          const sx = Math.round(sampleX + dispersion * dx / (distance || 1));
+          const sy = Math.round(sampleY + dispersion * dy / (distance || 1));
+          const color = source.data[(sy * source.width + sx) * 4 + channel];
+          output.data[target + channel] = color * (dark ? 1.12 : .97) + (dark ? 8 : 13);
+        }
+        output.data[target + 3] = 255;
+      }
+    }
+    lensContext.putImageData(output, 0, 0);
+  }
+
+  new ResizeObserver(render).observe(panel);
+  button.addEventListener('pointermove', (event) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = button.getBoundingClientRect();
+    button.style.setProperty('--light-x', ((event.clientX - rect.left) / rect.width * 100) + '%');
+  });
+  button.addEventListener('pointerleave', () => button.style.removeProperty('--light-x'));
+}
+</script>
+</html>
